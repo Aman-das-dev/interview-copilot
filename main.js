@@ -14,6 +14,10 @@ const isDev = process.env.NODE_ENV === 'development';
 
 let mainWindow;
 
+/**
+ * Create the always-on-top Electron overlay window and load either the Vite dev
+ * server or the built production bundle.
+ */
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 450,
@@ -58,6 +62,9 @@ app.on('window-all-closed', () => {
 });
 
 // Setup IPC handlers for capturing audio/video streams
+/**
+ * Return available screen/window capture sources with data-URL thumbnails.
+ */
 ipcMain.handle('GET_SOURCES', async (event, types) => {
   const sources = await desktopCapturer.getSources({ types });
   return sources.map(source => ({
