@@ -159,110 +159,66 @@ function App() {
   };
 
   return (
-    <div style={{
-      height: '100vh',
-      width: '100vw',
-      backgroundColor: 'rgba(0, 0, 0, 0.75)',
-      color: 'white',
-      display: 'flex',
-      flexDirection: 'column',
-      padding: '20px',
-      boxSizing: 'border-box',
-      WebkitAppRegion: 'drag',
-      fontFamily: 'system-ui, -apple-system, sans-serif'
-    }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <h2 style={{ margin: 0, fontSize: '18px', color: '#10b981' }}>🎙️ AI Copilot</h2>
-        
-        <div style={{ display: 'flex', gap: '10px' }}>
-          <button 
+    <div className="copilot-shell">
+      <header className="copilot-header">
+        <h1 className="copilot-title">
+          <span aria-hidden="true">🎙️ </span>AI Copilot
+        </h1>
+
+        <div className="copilot-actions">
+          <button
+            type="button"
             onClick={handleScanScreen}
             disabled={scanning}
-            style={{
-              WebkitAppRegion: 'no-drag',
-              padding: '6px 12px',
-              backgroundColor: '#8b5cf6',
-              border: 'none',
-              borderRadius: '6px',
-              color: 'white',
-              cursor: 'pointer',
-              fontWeight: 'bold'
-            }}
+            className="copilot-btn copilot-btn-scan"
           >
             {scanning ? 'Scanning...' : '📸 Scan Code'}
           </button>
-          
-          <button 
+
+          <button
+            type="button"
             onClick={handleToggleListening}
-            style={{
-              WebkitAppRegion: 'no-drag',
-              padding: '6px 12px',
-              backgroundColor: listening ? '#ef4444' : '#3b82f6',
-              border: 'none',
-              borderRadius: '6px',
-              color: 'white',
-              cursor: 'pointer',
-              fontWeight: 'bold'
-            }}
+            aria-pressed={listening}
+            className={`copilot-btn copilot-btn-audio${listening ? ' is-listening' : ''}`}
           >
             {listening ? 'Stop Listening' : 'Start Audio'}
           </button>
-          
-          <button 
+
+          <button
+            type="button"
             onClick={() => window.close()}
-            style={{
-              WebkitAppRegion: 'no-drag',
-              width: '30px',
-              height: '30px',
-              backgroundColor: 'rgba(239, 68, 68, 0.2)',
-              border: '1px solid rgba(239, 68, 68, 0.5)',
-              borderRadius: '6px',
-              color: '#ef4444',
-              cursor: 'pointer',
-              fontWeight: 'bold',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: '14px'
-            }}
+            className="copilot-btn copilot-btn-close"
+            aria-label="Close Copilot"
             title="Close Copilot"
           >
-            ✕
+            <span aria-hidden="true">✕</span>
           </button>
         </div>
-      </div>
+      </header>
 
-      <div style={{ marginTop: '20px', flex: 1, display: 'flex', flexDirection: 'column', gap: '15px' }}>
-        <div style={{ flex: 1, backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: '10px', padding: '15px' }}>
-          <p style={{ margin: 0, fontSize: '12px', color: '#9ca3af', marginBottom: '8px' }}>TRANSCRIPT</p>
-          <p style={{ margin: 0, fontSize: '14px', fontStyle: 'italic', color: '#d1d5db' }}>
-            {transcript}
-          </p>
-        </div>
+      <main className="copilot-main">
+        <section className="copilot-panel copilot-panel-transcript" aria-live="polite">
+          <p className="copilot-label">TRANSCRIPT</p>
+          <p className="copilot-transcript-text">{transcript}</p>
+        </section>
 
-        <div style={{ flex: 1.5, backgroundColor: 'rgba(16, 185, 129, 0.1)', border: '1px solid rgba(16, 185, 129, 0.3)', borderRadius: '10px', padding: '15px', overflowY: 'auto' }}>
-          <p style={{ margin: 0, fontSize: '12px', color: '#34d399', marginBottom: '8px', fontWeight: 'bold' }}>SUGGESTED ANSWER</p>
-          <p style={{ margin: 0, fontSize: '15px', lineHeight: '1.5' }}>
-            {answer}
-          </p>
-        </div>
+        <section className="copilot-panel copilot-panel-answer" aria-live="polite">
+          <p className="copilot-label copilot-label-answer">SUGGESTED ANSWER</p>
+          <p className="copilot-answer-text">{answer}</p>
+        </section>
 
         {codeSolution && (
-          <div style={{ flex: 2, backgroundColor: 'rgba(139, 92, 246, 0.1)', border: '1px solid rgba(139, 92, 246, 0.3)', borderRadius: '10px', padding: '15px', overflowY: 'auto' }}>
-            <p style={{ margin: 0, fontSize: '12px', color: '#a78bfa', marginBottom: '8px', fontWeight: 'bold' }}>✨ CODE SOLUTION DETECTED</p>
-            <pre style={{ margin: 0, padding: '10px', backgroundColor: 'rgba(0,0,0,0.5)', borderRadius: '6px', color: '#e2e8f0', fontSize: '13px', overflowX: 'auto' }}>
-              {codeSolution.codeSolution}
-            </pre>
-            <p style={{ marginTop: '8px', fontSize: '13px', color: '#d8b4fe', fontStyle: 'italic' }}>
-              {codeSolution.explanation}
+          <section className="copilot-panel copilot-panel-code">
+            <p className="copilot-label copilot-label-code">
+              <span aria-hidden="true">✨ </span>CODE SOLUTION DETECTED
             </p>
-          </div>
+            <pre className="copilot-code-block">{codeSolution.codeSolution}</pre>
+            <p className="copilot-code-explanation">{codeSolution.explanation}</p>
+          </section>
         )}
-      </div>
-      
-      <div style={{ marginTop: 'auto', paddingTop: '10px', textAlign: 'center', fontSize: '10px', color: '#6b7280' }}>
-        Hold drag from anywhere to move window
-      </div>
+      </main>
+
+      <footer className="copilot-footer">Hold drag from anywhere to move window</footer>
     </div>
   );
 }
