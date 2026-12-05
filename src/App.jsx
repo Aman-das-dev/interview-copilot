@@ -9,6 +9,9 @@ function App() {
   const [codeSolution, setCodeSolution] = useState(null);
 
   useEffect(() => {
+    if (!listening) return;
+
+    let isCancelled = false;
     let stream;
     let audioContext;
     let analyser;
@@ -16,12 +19,17 @@ function App() {
     let mediaRecorder;
     let audioChunks = [];
     let silenceTimer;
+    let animationFrameId;
     let isRecordingChunk = false;
 
     const startVADCopilot = async () => {
       try {
         setTranscript('Connecting stealth audio capture...');
         stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+        if (isCancelled) {
+          stream.getTracks().forEach(t => t.stop());
+          return;
+        }
         
         audioContext = new (window.AudioContext || window.webkitAudioContext)();
         analyser = audioContext.createAnalyser();
@@ -48,7 +56,7 @@ function App() {
                 body: JSON.stringify({ audioData: base64Audio, mimeType: 'audio/webm' })
               });
               const data = await response.json();
-              if (data.success) {
+              if (data.success && !isCancelled) {
                 if (data.transcript && data.transcript !== "(Silence or unrecognized audio)") {
                   setTranscript(data.transcript);
                 }
@@ -83,6 +91,7 @@ function App() {
         };
 
         const detectSilence = () => {
+          if (isCancelled) return;
           analyser.getByteFrequencyData(dataArray);
           let sum = 0;
           for (let i = 0; i < bufferLength; i++) { sum += dataArray[i]; }
@@ -97,34 +106,40 @@ function App() {
               stopChunk();
             }, 1500);
           }
-          if (listening) requestAnimationFrame(detectSilence);
+          animationFrameId = requestAnimationFrame(detectSilence);
         };
 
         detectSilence();
 
       } catch (err) {
-        setTranscript('Error: Microphone access denied.');
+        console.error('Microphone access error:', err);
+        if (!isCancelled) {
+          setTranscript('Error: Microphone access denied.');
+        }
       }
     };
 
-    if (listening) {
-      startVADCopilot();
-    } else {
-      setTranscript('Copilot is inactive.');
-      setAnswer('Click start to begin VAD tracking.');
-      if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
-      if (stream) stream.getTracks().forEach(t => t.stop());
-      if (audioContext) audioContext.close();
-      clearTimeout(silenceTimer);
-    }
+    startVADCopilot();
 
     return () => {
+      isCancelled = true;
+      if (animationFrameId) cancelAnimationFrame(animationFrameId);
       if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
       if (stream) stream.getTracks().forEach(t => t.stop());
       if (audioContext) audioContext.close();
       clearTimeout(silenceTimer);
     };
   }, [listening]);
+
+  const handleToggleListening = () => {
+    if (listening) {
+      setListening(false);
+      setTranscript('Copilot is inactive.');
+      setAnswer('Click start to begin VAD tracking.');
+    } else {
+      setListening(true);
+    }
+  };
 
   const handleScanScreen = async () => {
     setScanning(true);
@@ -178,7 +193,7 @@ function App() {
           </button>
           
           <button 
-            onClick={() => setListening(!listening)}
+            onClick={handleToggleListening}
             style={{
               WebkitAppRegion: 'no-drag',
               padding: '6px 12px',
