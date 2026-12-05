@@ -7,6 +7,7 @@ function App() {
   const [transcript, setTranscript] = useState('Copilot is inactive.');
   const [answer, setAnswer] = useState('Click start to begin AI analysis.');
   const [codeSolution, setCodeSolution] = useState(null);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
     if (!listening) return;
@@ -55,8 +56,12 @@ function App() {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ audioData: base64Audio, mimeType: 'audio/webm' })
               });
+              if (!response.ok) {
+                throw new Error(`Audio analysis failed (${response.status})`);
+              }
               const data = await response.json();
               if (data.success && !isCancelled) {
+                setError(null);
                 if (data.transcript && data.transcript !== "(Silence or unrecognized audio)") {
                   setTranscript(data.transcript);
                 }
@@ -64,6 +69,9 @@ function App() {
               }
             } catch (err) {
               console.error("Backend error", err);
+              if (!isCancelled) {
+                setError('Unable to reach audio analysis service on localhost:5000.');
+              }
             }
           };
         };
@@ -132,6 +140,7 @@ function App() {
   }, [listening]);
 
   const handleToggleListening = () => {
+    setError(null);
     if (listening) {
       setListening(false);
       setTranscript('Copilot is inactive.');
@@ -144,15 +153,22 @@ function App() {
   const handleScanScreen = async () => {
     setScanning(true);
     setCodeSolution(null);
+    setError(null);
     try {
       // In production, this triggers Electron's desktopCapturer
       const response = await fetch('http://localhost:5000/api/copilot/vision', { method: 'POST' });
+      if (!response.ok) {
+        throw new Error(`Vision scan failed (${response.status})`);
+      }
       const data = await response.json();
       if (data.success) {
         setCodeSolution(data);
+      } else {
+        setError('Screen scan did not return a solution.');
       }
     } catch (err) {
       console.error(err);
+      setError('Unable to reach vision service on localhost:5000.');
     } finally {
       setScanning(false);
     }
@@ -197,6 +213,12 @@ function App() {
       </header>
 
       <main className="copilot-main">
+        {error && (
+          <div className="copilot-panel copilot-panel-error" role="alert">
+            {error}
+          </div>
+        )}
+
         <section className="copilot-panel copilot-panel-transcript" aria-live="polite">
           <p className="copilot-label">TRANSCRIPT</p>
           <p className="copilot-transcript-text">{transcript}</p>
